@@ -690,7 +690,7 @@ const purity=s=>{const t=total(s);return t?Math.trunc(s.water*10000/t):0};
 const total=s=>s.water+LIQ.reduce((a,l)=>a+s[l.id],0);
 function dirtBonus(p){const C=[[9800,1],[9400,2],[8850,5],[8000,10],[6250,15],[3750,20]];if(p>=C[0][0])return 1;
  for(let i=1;i<C.length;i++){const[a,b]=C[i-1],[c,d]=C[i];if(p>=c)return b+(a-p)/(a-c)*(d-b)}return 20}
-function purMult(q){return q>=200?0:q>=100?0.1:q>=75?0.2:q>=50?0.35:q>=25?0.65:q>=15?0.85:1}
+function purMult(q){return q>=200?0:q>=100?0.09:q>=75?0.2:q>=50?0.35:q>=25?0.65:q>=15?0.85:1}
 const capOf=q=>10000-roundHalfEven(99*purMult(q));
 function stepPurifier(s,q,perf){
  const t=total(s);let db=Math.max(0,dirtBonus(purity(s))+perf/100)*1.25;

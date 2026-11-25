@@ -9,6 +9,8 @@ Calculators and mechanics notes for the game Probably Stolen (Questing Goose Stu
 - [docs/mechanics.md](docs/mechanics.md): appraisal (hands, ribwiches, grades and fees), water
   (purity, purifier, hydroreed, filters, UV), hydroponics (health, minerals, contaminants, crops) and
   modules. Update it when the player confirms or corrects something.
+- [docs/rev16-changes.md](docs/rev16-changes.md): what the open beta changed.
+- **Branches**: `main` = the released game (Rev13), `beta` = the open beta (Rev16). Keep beta-only numbers on `beta`.
 - [docs/game-data.md](docs/game-data.md): where things are (install, saves, decompiled source) and which
   classes hold what.
 

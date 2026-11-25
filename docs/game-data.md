@@ -6,6 +6,8 @@
   Harmony present, so the game supports mods).
 - Code: `Probably Stolen_Data\Managed\Assembly-CSharp.dll`, decompiled by ILSpy to `F:\temp\ps_decomp`.
   Most game data (items, liquids, plants, modules, ranks) is **in code**, not in asset files.
+- Builds: `F:\temp\ps_decomp` is Rev13 (build 26525552). The open beta is Rev16 (build 26772488); decompile it to
+  `F:\temp\ps_decomp_rev16` so Rev13 stays for comparison. The beta has an empty `beta.txt` next to the exe.
 - Text: Addressables localization bundles in `Probably Stolen_Data\StreamingAssets\aa\StandaloneWindows64`
   (`localization-string-tables-english(en)_assets_all.bundle`). Not extracted yet; code uses keys like
   `item_uv_filter_name`.

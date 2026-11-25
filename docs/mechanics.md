@@ -6,6 +6,9 @@ outside this repo). Each fact is marked:
 - **[code]**: read straight from the decompiled source (file named).
 - **[assumed]**: inferred or not yet checked in game.
 - **[confirmed]**: checked in game by the player.
+- **[Rev16 IL]**: new or changed in the open beta (VERSION 100-Rev16, build 26772488), read from the DLL's IL against
+  the Rev13 source; not re-read in decompiled C# and not checked in game. Everything unmarked is Rev13 code that the
+  comparison didn't flag. Overview: [rev16-changes.md](rev16-changes.md).
 
 Units used by the code: liquids are stored in **µL** (1 mL = 1,000; 1 L = 1,000,000). Purity and
 contaminant shares are in **basis points** (bp, 1/100 of a percent: 9,900 = 99.00 %).
@@ -195,9 +198,10 @@ Each machine cycle, with power and a container in its slot:
 
   | Quality ≥ | 0 | 15 | 25 | 50 | 75 | 100 | 200 |
   |---|---|---|---|---|---|---|---|
-  | Max purity | 99.01 % | 99.16 % | 99.36 % | 99.65 % | 99.80 % | **99.90 % (Pure)** | 100 % |
+  | Max purity | 99.01 % | 99.16 % | 99.36 % | 99.65 % | 99.80 % | **99.91 % (Pure)** | 100 % |
 
-  With no quality modules it can only reach high quality. **Pure water needs quality ≥ 100.**
+  With no quality modules it can only reach high quality. **Pure water needs quality ≥ 100.** Rev13 capped quality
+  100–199 at exactly 99.90 %, right on the Pure line; Rev16 gives it 0.01 % of slack (multiplier 0.1 → 0.09) [Rev16 IL].
 - **Performance** adds to the dirt bonus (perf 16 → +0.16, about +16 % budget at clean water, much less
   relatively when the water is filthy). **Efficiency** only cuts power use.
 
@@ -407,8 +411,9 @@ per pour, however little of it there is.
 - **Rep from the hand-in** (cartel rep, clamped −200…200, × difficulty gain/loss multiplier):
   - Count: met or exceeded → **+1 per vial handed**; short → −4 per missing vial (and no module).
   - Purity, on the *average* of the vials: ≤ quota/4 → shot. ≤ quota − 5 → −(quota − avg).
-    Up to quota + 10 → **+(avg − quota)**, truncated (so +10 max). Above quota + 10 → only
-    **(avg − quota) / 4**. Sweet spot: average just under quota + 10; 86 % vs 40 gives +11, 50 % gives +10.
+    Up to quota + 10 → **+(avg − quota)**, truncated (so +10 max). Above quota + 10 → **10 + ⌊(avg − quota − 10) / 4⌋**
+    [Rev16 IL]: 50 % vs 40 gives +10, 86 % gives +19. More purity never costs rep any more (Rev13 gave only
+    (avg − quota) / 4 above +10, so 51 % vs 40 dropped to +2).
 - **Payout** each week: 150 cash, + **4 × cartel rep** once rep ≥ 25 (Increased stipend perk), plus 3
   dream caps + 1 common chemical. A chem module too if the quota was met and the average was above
   quota − 5.
@@ -563,8 +568,8 @@ per pour, however little of it there is.
   heat 8]. Each pass adds heat (2 + |c|) and complexity, so later passes are slower and less likely to succeed.
 - **Coffee's harvest is its own seed** (`PlantHarvest.Output` → `OutputOwnSeed`): every bean inherits the
   parent's traits (heat cleared), and each bean is copied `SeedCopies` times: ⌊m⌋ + a roll on the fraction,
-  where m is the SEED_YIELD multiplier. **Fertile and Infertile can't be applied to coffee or bloomberry**
-  (`RequiresCrop(returnsSeeds)` [code]), but Perennial's −50 % seed yield does hit coffee beans (8 → about 3).
+  where m is the SEED_YIELD multiplier. **Fertile and Infertile can't be applied to coffee**
+  (`RequiresCrop(returnsSeeds)` [code]; **bloomberry now counts as returning seeds**, so they can go on it [Rev16 IL]), but Perennial's −50 % seed yield does hit coffee beans (8 → about 3).
 - **Potent/weak only scale liquids the seed has a production trait for** (`GetActiveLiquids` [code]), so a coffee
   bean without mush production keeps the base 25.84 mL mush unscaled, + 8 mL caffeine: ~5.5 pills (normal ~8.3,
   mush II ~9.6) [calculated]. Its complexity is +2, since a missing innate rank adds |cost|. With no production
@@ -615,8 +620,22 @@ Tools count only when **carried** in the afterhours bag (`IsAfterhourHaveOwnedIt
   adjacent battery / rechargeable machine** (+4 with Commercial Power); the recharger +3 (+6) to each battery inside. Energy credit 1×2,
   100 max. Current converter: runs its host machine for 1.5 credits a power (upgrades −0.1 each, 5 max).
 - **Makeshift Reactor perk**: no grid, no power bill; the store is powered while a reactor's integrity is > 25 (so blocks and rechargers
-  work). Starts 100, −18 a night. Scrap +60; junk +30 but max −5. **Common electronic: −1 decay, 18 max → no decay at all.** Reactor also
-  charges adjacent by 1, +1 per 5 upgrades (max 4). 160 integrity lost = 1 nuclear waste. 0 integrity = game over.
+  work). Starts 100, −18 a night. Scrap +60; junk +30 but max −5. 160 integrity lost = 1 nuclear waste. 0 integrity = game over.
+- **Reactor upgrade tree** [Rev16 IL: ReactorUpgradeGraph, ReactorHelper]: each common electronic gives **1 point** (36 in all); activate the
+  reactor to spend them. A node opens once a node it's connected to is full.
+
+  | Node | Levels | Per level | Opens after |
+  |---|---|---|---|
+  | Integrity 1 / 2 / 3 / 4 | 5 / 5 / 5 / 3 | −1 decay (18 in all → none) | start / the one before |
+  | Charge 1 / 2 / 3 | 1 each | +1 adjacent charge a night (1 → 4) | Integrity 1 / 2 / 3 |
+  | Generation 1 / 2 / 3 | 3 each | +5 / +10 / +20 kJ stored a night | Charge 1 / 2 / 3 |
+  | Junk Repair | 5 | −1 max integrity lost per junk repair (5 → 0) | Integrity 1 |
+  | Industrial Power | 1 | power block and recharger "100 % quicker" | Integrity 4 |
+
+- **Stored charge** [Rev16 IL]: +10 a night (up to 115 with Generation full) while the reactor provides power, max 250. An energy cell used on
+  the reactor is destroyed: its max is added to the store's max (+100; extended +250) and its charge goes in. Stored charge **pays for
+  Current Converters first**, costliest rate first; only the rest is billed. Converters read it only with the Makeshift Reactor perk.
+- Old reactors convert on load [Rev16 IL]: upgrades fill Integrity, charge levels already earned are kept, leftovers become points.
 
 ## Exchange promotions [code: ExchangeManager.ResetPromotional, ExchangeList, PlayerStore nightly]
 
@@ -666,11 +685,22 @@ Tools count only when **carried** in the afterhours bag (`IsAfterhourHaveOwnedIt
 
 - Alarm module (value 100, efficiency −50). Toggle cycles its target Security → Black Market → Upper Level →
   Revolution → Security. **Lower Levels can't be picked.**
-- Each night the alarm is armed (it drew its power from its battery, and the insurance service is unlocked),
-  every faction targeted by at least one transmitter gets **+1 rep before multipliers**. Two transmitters on the
+- Each night the alarm is armed (it drew its power from its battery; Rev16 no longer needs the insurance service
+  unlocked, nor waits out the skip-intro grace [Rev16 IL]), every faction targeted by at least one transmitter gets **+1 rep before multipliers**. Two transmitters on the
   same faction still give +1; four set to four factions give +1 each.
 - Multipliers: difficulty rep gain (Red Ink ×0.5, so +0.5 a night), Blabbermouth ×0.5 on BM / Revolution,
   Sycophant ×1.25 on Upper Level.
+
+- Rev16 clears the armed flag **every night** before anything else. Rev13 returned early under grace, cartel protection or
+  the Alert perk and left it set, so the alarm stayed armed without drawing power again [Rev16 IL].
+
+## Burglary [code: PlayerStore.HandleInsurance]
+
+- Only once the insurance service is unlocked; none under cartel protection or with the Alert perk.
+- Uninsured: chance = 33 % + 5 % per night without insurance in a row (+33 LL target perk, −16 security protection;
+  security VIP: never). An armed alarm can stop it. Insured: 6 % a night, nothing lost.
+- **Skip-intro grace**: 3 announced nights. Rev16 adds **2 hidden nights** where the uninsured roll is skipped (the days
+  without insurance still count up), and logs when the announced part ends [Rev16 IL].
 
 ## Wild favor [code: StoreReputation.OnItemTraded, PlayerStore night, WildUIManager]
 
@@ -840,6 +870,12 @@ Tools count only when **carried** in the afterhours bag (`IsAfterhourHaveOwnedIt
 - A type's value = each item's current value with its contents, events included. For water containers
   that's the water (40/L × grade modifier) **plus the container's own base price** (2 L bottle 9,
   pitcher 25 + its filter, 450 mL bottle 4, water tank 350).
+  Rev16 [Rev16 IL: WaterHelper.GetContainerSalePrice, GameItem.ComposeItemValue]: shabby (−75 %) and second-hand (−50 %) wear
+  comes off **the container's price only**, no longer off the water; and market events scale the water but not the container
+  while it holds liquid (markup still scales both). Printed bottles are now always shabby, so a printed
+  2 L bottle adds about 2 instead of 9, and the water in it sells at full price.
+- **Contents follow the haggle** [Rev16 IL: GameItem.GetCurrentChildValue]: items inside an item now get the parent's deal factor
+  too (Rev13 only passed on the client's market modifiers).
 - Water visitor tier: ≥ 350 from day 14, or mostly pure water → stockpiler; ≥ 145 → `waterSpace2`.
   Material/module/energy cell/tool: ≥ 350 from day 14 → station engineer; ≥ 145 → lower inventor.
   Same 145 / 350 tiers for food (expedition supplier / private chef), medical (clinic nurse / hospital
@@ -890,6 +926,9 @@ Tools count only when **carried** in the afterhours bag (`IsAfterhourHaveOwnedIt
   isn't owned and either vending unlock is missing. Accepting gives the vending machine or the water
   fountain for free, and adds **+150 to `rentValue`** each, which then compounds with the weekly increase.
   It doesn't change the buyout price or a mortgage. The network-menu route costs 1,200 base each instead.
+  Rev16 adds "Decline for good", which ends the offers.
+- **Mortgage payoff** [Rev16 IL: PlayerStore.PayOffMortgage]: at a collection visit you can pay everything left at once: weeks left ×
+  weekly payment, with no discount on the interest.
 
 ## Winemaking [code: WineHelper, WineDirectory, PlantList.RollBloomberryCondition, ItemConditionList]
 
@@ -945,12 +984,18 @@ Tools count only when **carried** in the afterhours bag (`IsAfterhourHaveOwnedIt
   `Destroyed unplaced items: '<id>' (front counter full)`. On day ~30+ the log shows him losing
   everything from the fridge or the modules onwards, including the water block (aquascan, portable
   purifier, **UV**, bottle printer, purifier). Clear the counter before visiting, and own the
-  `AddIfNotOwn` items so they stop taking room. Owned = anywhere in `GetAllOwnedItems`. In list order:
+  `AddIfNotOwn` items so they stop taking room. **Still true in Rev16**: the new stock pages need a current seller, and
+  `DrJacksonLocation.Arrive` sets Jackson as the client only after placing his stock [Rev16 IL]. Owned = anywhere in `GetAllOwnedItems`. In list order:
   satchel / backpacks (by day), metal scanner, flashlight, magnifier, labeler, blue labeler, ingot book,
   toolbox, storage coordinator, water guide, aquascan, advanced filter, used portable purifier, bottle
   printer, hydroponic guide, plant analyser; then the chem modules (Retired Chemist: 50 % + 25 %, +50 % per
   Jackson I / II). A mod hook (`ModHook.FireOnPlaceInventorInventoryItemEarly`) runs before the list. Customers'
-  offers during the day hit the same limit.
+  offers during the day hit the same limit in Rev13; in Rev16 a seller's extra goods go on **stock pages** (up to 12, switched in
+  the negotiation tablet) instead [Rev16 IL: StockPageHelper].
+- **Out of Stock Sign** [Rev16 IL: OutOfStockSignHelper]: base value 400, stocked while you don't own one. In the display case before the
+  shutter opens, it turns away what you switch off: retired merchants, random groups (food / weapon / household buyers; water /
+  material / medical sellers; bulk food and general scavengers; barter customers), the info dealer, and inspectable kinds (stamps,
+  cigarettes, injectors: switched off kinds also disappear from other sellers' stock). Some unique customers ignore it.
 - Weekly: **Sunday −10 % prices**. **Monday closed**, or, with the Special Stock upgrade (1,250),
   Monday has rare stock at +150 % prices.
 
@@ -1102,7 +1147,7 @@ metal. That kills every crop except fillerweed and hydroreed, which have contami
 | Nutrifruit | 2 | 7 × 32 (huge, health 100) or × 18 (large) | **0** (infertile 10 wipes its 3) | 92 / 43 after a 40 seed |
 | Coffee | 3 | 8 beans × 28, keep 1 to replant | beans are the seed | ≈ 65 |
 | Fillerweed | 1 | 4 × 11 + 1 × 7 = 51 | 1, 50 % a 2nd | ≈ 55 |
-| Bloomberry | 3, then 2 per refruit | 6 wine berries × 14 | perennial (never replant) | ≈ 42 (raw berries; wine not mapped) |
+| Bloomberry | 3, then 2 per refruit | 6 wine berries × 14 | perennial (never replant); Rev16: 1 seed × the seed-yield stat, so 50 % a harvest with Perennial's −50 % | ≈ 42 (raw berries; wine not mapped) |
 
 - **Freed nutrifruit** [code: StoreClientUniqueList Eleanor8 "leak" choice → StoreClientManager.HandleEleanorLeak
   → PlantList.FreeNutrifruit; HydroponicDirectory nutrifruit seed]: choosing to leak Eleanor's drive frees the

@@ -30,7 +30,7 @@ FISH = {
     "FISH_STURGEON": (800, [0, 0, 0, 10, 18, 34], [0, 0, 500, 1500, 3000, 4000], 1.0),
 }
 # MachinePurifier quality → max purity (docs/mechanics.md, Water purifier machine)
-PURIFIER_CAP = [(200, 100.0), (100, 99.90), (75, 99.80), (50, 99.65), (25, 99.36), (15, 99.16), (0, 99.01)]
+PURIFIER_CAP = [(200, 100.0), (100, 99.91), (75, 99.80), (50, 99.65), (25, 99.36), (15, 99.16), (0, 99.01)]
 NICE = {"hydroponic": "Hydroponic", "water_purifier": "Purifier", "ras": "Fish tank", "evaporator": "Evaporator",
         "wine_rack": "Wine rack", "desequencer": "Desequencer", "plant_dna_manipulator": "DNA manipulator",
         "fridge": "Fridge", "furnace": "Furnace"}

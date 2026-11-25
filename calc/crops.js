@@ -53,7 +53,7 @@ const CR=[
   t:{simple_genome:2,edible:1,unappetizing:1,hardy:3,bountiful:2,fast_grower:2,thirsty:3,nutrient_poor:2},mod:{k:'farm_module_fillerweed_production',n:'Fillerweed production module',max:1,note:'+4 weed, no seeds'}},
  {id:'hydroreed',n:'Hydroreed',req:18,y:0,lvl:100,rng:100,use:25,eff:0,w:20,seeds:true,durable:true,
   t:{purifying:4,dense:1,hardy:1},mod:{k:'farm_module_hydroreed_filter',n:'Hydroreed filter modules',max:6,note:'1 filter each per harvest'}},
- {id:'bloomberry',n:'Bloomberry',req:18,y:8,lvl:200,rng:75,use:50,eff:1.25,w:100,seeds:false,refruit:10,
+ {id:'bloomberry',n:'Bloomberry',req:18,y:8,lvl:200,rng:75,use:50,eff:1.25,w:100,seeds:true,refruit:10,
   t:{perennial:1,edible:1}}];
 const CONT=[0.45,0.75,2,6,20];
 
@@ -105,7 +105,7 @@ function harvest(c,t,st,h,Q){
  else if(c.id==='fillerweed'){const n=st.count+(m1?4:0);out.push([Math.max(1,n-1),'fillerweed (11)']);out.push([1,'small fillerweed (7)']);
   if(!m1){seedOuts=1.5;seedOutsMax=2;seedNote='1, 50 % for a 2nd'}else seedNote='none with the production module'}
  else if(c.id==='hydroreed'){if(m1)out.push([m1,'hydroreed filters']);seedOuts=1.5;seedOutsMax=2;seedNote='1, 50 % for a 2nd'}
- else if(c.id==='bloomberry'){out.push([Math.max(1,st.count),'bloomberries']);seedNote='none (the plant stays)'}
+ else if(c.id==='bloomberry'){out.push([Math.max(1,st.count),'bloomberries']);seedOuts=seedOutsMax=1}
  const m=st.seed,lo=Math.floor(seedOuts===1.5?1:seedOuts)*Math.floor(m),fr=m-Math.floor(m),hi=seedOutsMax*(Math.floor(m)+(fr>=0.01?1:0));
  return{out,seedExp:seedOuts*m,seedLo:lo,seedHi:Math.max(lo,hi),seedNote,m}}
 
@@ -193,7 +193,7 @@ function calc(c){
  const row=(k,v)=>h+=`<tr><td>${k}</td><td>${v}</td></tr>`;
  row('Progress needed',`${st.req}${st.per?' (refruit '+st.refr+')':''}`);
  row('<b>Produce</b>',hv.out.length?hv.out.map(([n,k])=>`<b>${n}</b> ${k}`).join('<br>'):'<span class="muted">none</span>');
- row('<b>Seeds</b>',hv.seedNote==='none (the plant stays)'||hv.seedNote.startsWith('none')?`<span class="muted">${hv.seedNote}</span>`:
+ row('<b>Seeds</b>',hv.seedNote.startsWith('none')?`<span class="muted">${hv.seedNote}</span>`:
   `<b>${hv.seedLo===hv.seedHi?hv.seedLo:hv.seedLo+'–'+hv.seedHi}</b> <span class="muted">(≈${hv.seedExp.toFixed(2)} avg${hv.seedNote?'; '+hv.seedNote:''}${Math.abs(hv.m-1)>1e-6?'; seed yield ×'+(hv.m<0.001?'0':hv.m.toFixed(2)):''})</span>`);
  row('Health at harvest',`${health}${S.health!==''&&S.health!=null?' <span class="muted">(typed)</span>':' <span class="muted">(sim)</span>'}`);
  row('Water',`${st.w} mL/night · ${nights===Infinity?'—':(st.w*nights/1000).toFixed(2)+' L per grow'}`);
