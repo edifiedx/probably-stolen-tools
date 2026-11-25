@@ -653,9 +653,11 @@ Tools count only when **carried** in the afterhours bag (`IsAfterhourHaveOwnedIt
 
 - Comes every **Wednesday from day 38** until you own the permit. Permit price = difficulty's `vendorPermitFee`
   (cozy 500, normal 1,500, hard 2,000, **Red Ink 3,000**).
-- From day 45 each visit adds the bribe amount (clamp(100 + 2 × day − 2 × Security rep, 40, 400), min 10) to
-  `businessPermitBribeAmount`; unpaid bribe carries over. She takes **goods** (negotiated value) against it, and
-  paying it covers that week. Permit bribes don't feed the inspector `bribeTracker`.
+- From day 45 each visit adds **25 + 10 × whole weeks** (day 45 → 85, day 52 → 95, +10 a week) to
+  `businessPermitBribeAmount` (`StoreClientList.GetBribeAmount`; Security rep doesn't matter, the 40–400 formula is the
+  inspector's). Unpaid bribe carries over; overpaying too, but the total is floored at 10 when the next week is added.
+  She takes **goods of any type** (negotiated value) against it, and paying it covers that week. The "vendor permit"
+  game-over text is never triggered in code. Permit bribes don't feed the inspector `bribeTracker`.
 - **Refusing** commits `OPERATING_WITHOUT_LICENSE` crime = **50 + 20 × whole weeks elapsed** (day ÷ 7): day 73 →
   250 [confirmed: player]. It decays 20 a night like other crime and grows each week.
 
