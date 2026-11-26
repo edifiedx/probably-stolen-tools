@@ -258,6 +258,7 @@ function calc(c){
  h+=`<h3>Traits do</h3><ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.6">${fx.map(x=>`<li>${x}</li>`).join('')}</ul>`;
  $('cr_out').innerHTML=h}
 
-window.renderCrops=build;
-build();
+tool({id:'crops',label:'Crops',
+ html:`<div class="radios" id="cr_nav" style="justify-content:flex-start;margin:0 0 12px"></div><div id="cr_body"></div>`,
+ render:build});
 })();

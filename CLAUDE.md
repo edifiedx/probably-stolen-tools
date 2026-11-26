@@ -16,14 +16,22 @@ Calculators and mechanics notes for the game Probably Stolen (Questing Goose Stu
 
 ## Layout
 
-- `calc/index.html`: the whole page (vanilla JS). HUD (incl. a Market line: today's event price effects and the
-  next week's queued ones) + global appraiser rank in the header; the Week ahead sidebar lists this week's 3
-  exchange promotions and the requests (by faction), and the 14-day list puts the buyout price on rent days; tabs: Week
-  ahead, Hand / Ribwich / Plasma appraisal (hidden by rank and the save's appraisal blacklist),
-  Immunivax, Cigarettes, Food stamps, Water (reed / purifier cycle sim with crop check), Crops (`calc/crops.js`: overview table plus a calculator per crop: hydro QEP, farm modules, container + tablets with a mineral sim, editable traits, perf/quality/eff/health breakpoints; `#crops-<id>` opens one), Display case
-  (static buyer-tier reference). The numbers
-  in it are copied from the decompiled code; keep it in step with docs/mechanics.md. `#tab` in the URL
-  opens a tab (handy for headless screenshots).
+- **Two pages, shared modules** (vanilla JS, classic `<script>` tags so `file://` still works):
+  - `calc/index.html`: the **public** page (GitHub Pages): the calculators only, no save reading.
+  - `calc/hud.html`: **the player's own** page, the same tools plus `js/hud.js`; serve.py serves it at `/`.
+  - `calc/js/core.js`: shared helpers, appraiser rank (header; hides item types by rank and the save's
+    appraisal blacklist), `radioize()`, `tileMaker`/`decorateTiles`, and the registry: each tool file calls
+    `tool({id,label,html,init,tiles,render,appraisal})`; the page calls `start()`; tab order = script order.
+  - One file per tool in `calc/js/`: hand, rib, plasma (appraisal), vax, cig, stamp, water (reed / purifier
+    cycle sim with crop check), crops (overview + a calculator per crop: hydro QEP, farm modules, container +
+    tablets with a mineral sim, editable traits, breakpoints; `#crops-<id>` opens one), case (static
+    buyer-tier reference). A new tool = a new file plus a `<script>` line in both pages.
+  - `calc/js/hud.js` (HUD page only): the header HUD (incl. a Market line), Week ahead (this week's 3 exchange
+    promotions, requests by faction, 14 days with the buyout price on rent days, reputation) and Machines.
+    Uses `calc/perks_en.js`.
+  - `calc/style.css`: shared styles. The numbers are copied from the decompiled code; keep them in step with
+    docs/mechanics.md. `#tab` in the URL opens a tab (handy for headless screenshots).
+  - `.github/workflows/pages.yml` publishes main's calc/ at `/` and beta's at `/beta/`, without the HUD files.
 - `machines.py` (imported by serve.py): the Machines tab's check (power for tonight, replant/collect,
   hydroponic water and minerals, purifier full/finished, fish tank water/waste/feed/filters, evaporator,
   desequencer, DNA). Feed use and "purifier finished" compare against the last day backups. Rows have done
@@ -32,7 +40,7 @@ Calculators and mechanics notes for the game Probably Stolen (Questing Goose Stu
   page's file-picker fallback doesn't port it.
 - `serve.py`: stdlib server on 127.0.0.1:8765 serving calc/ plus `/api/save` (a ~3 KB summary of the
   newest `save_N.es3`). The page polls it every 20 s; without the server it falls back to a file picker
-  (`summarize()` in the page mirrors `summary()` in serve.py, so keep the two in step).
+  (`summarize()` in js/hud.js mirrors `summary()` in serve.py, so keep the two in step).
 - **No dropdowns**: multiple choice is radio buttons (the user finds selects an extra click). Write
   `<select>` in the markup as usual; `radioize()` turns every select into a radio chip row at load,
   keeping the id, `.value` and handlers. Headless Edge `--screenshot` works for checking the page

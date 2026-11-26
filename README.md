@@ -1,8 +1,11 @@
 # Probably Stolen Tools
 
-Run `python serve.py` and open http://127.0.0.1:8765/ (standard library only). The page then reads your
-newest `save_N.es3` every 20 s for the HUD. Opening `calc/index.html` directly still works; use the
-"Load save" button for the HUD.
+Two pages share the same tool modules (`calc/js/`):
+
+- `calc/index.html`: the public calculators (published to GitHub Pages; no save reading).
+- `calc/hud.html`: your own page, the same tools plus the save HUD, Week ahead and Machines. Run
+  `python serve.py` and open http://127.0.0.1:8765/ (standard library only); it reads your newest
+  `save_N.es3` every 20 s. Opening `calc/hud.html` directly still works; use the "Load save" button.
 
 - **HUD** (top): day and weekday, cash, buyout price with progress, next aug, rent, Honest Merchant, the
   bad-chem fraud counter. The appraiser rank is a global setting (taken from the save) and hides item

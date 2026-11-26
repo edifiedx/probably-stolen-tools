@@ -1,0 +1,38 @@
+# Publishes the public calculators to GitHub Pages: main (released game) at /, beta (open beta) at /beta/.
+# Only calc/ goes out, minus the HUD (hud.html, js/hud.js, perks_en.js), which needs serve.py and your save.
+# Settings > Pages > Source: "GitHub Actions". Settings > Environments > github-pages: allow the beta branch
+# too, or pushes to beta won't be allowed to deploy.
+name: Pages
+on:
+  push:
+    branches: [main, beta]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main, path: main}
+      - uses: actions/checkout@v4
+        with: {ref: beta, path: beta}
+      - name: Assemble the site
+        run: |
+          mkdir -p site/beta
+          cp -r main/calc/. site/
+          cp -r beta/calc/. site/beta/
+          for d in site site/beta; do rm -f "$d/hud.html" "$d/js/hud.js" "$d/perks_en.js"; done
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: site}
+      - id: deploy
+        uses: actions/deploy-pages@v4
