@@ -209,13 +209,14 @@ def check_ras(inv, m, t, issues, info, feed_use):
     else:
         liq = liquids(tank)
         tot = sum(liq.values())
+        vol = tot / UL  # total liquid volume in mL; the game's water check uses this, not clean water alone
         wml = liq.get("water", 0) / UL
-        if need and wml < 0.5 * need:
-            issues.append(("bad", f"water {wml / 1000:.1f} L < half of the {need / 1000:.1f} L the fish need: they die tonight"))
-        elif need and wml < need:
-            issues.append(("bad", f"water {wml / 1000:.1f} L < {need / 1000:.1f} L needed: fish take damage"))
-        elif need and wml < 1.25 * need:
-            issues.append(("warn", f"water {wml / 1000:.1f} L, fish need {need / 1000:.1f} L (growing)"))
+        if need and vol < 0.5 * need:
+            issues.append(("bad", f"tank {vol / 1000:.1f} L < half of the {need / 1000:.1f} L the fish need: they die tonight"))
+        elif need and vol < need:
+            issues.append(("bad", f"tank {vol / 1000:.1f} L < {need / 1000:.1f} L needed: fish take damage"))
+        elif need and vol < 1.25 * need:
+            issues.append(("warn", f"tank {vol / 1000:.1f} L, fish need {need / 1000:.1f} L (growing)"))
         waste = 100 * liq.get("organic_waste", 0) / tot if tot else 0
         sens = [FISH[s][3] for s in species if s in FISH and FISH[s][3]]
         if sens:
@@ -224,7 +225,7 @@ def check_ras(inv, m, t, issues, info, feed_use):
                 issues.append(("bad", f"organic waste {waste:.2f} % ≥ {death:.1f} %: fish die"))
             elif waste > dmg:
                 issues.append(("warn", f"organic waste {waste:.2f} % > {dmg:.1f} %: fish take damage"))
-        info.append(f"water {wml / 1000:.1f} L (fish need {need / 1000:.1f})")
+        info.append(f"tank {vol / 1000:.1f} L ({wml / 1000:.1f} clean, fish need {need / 1000:.1f})")
     if hungry:
         issues.append(("bad", f"{hungry} fish starving"))
     if disp is None:

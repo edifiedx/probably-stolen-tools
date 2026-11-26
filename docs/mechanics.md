@@ -89,7 +89,9 @@ Start at 100, add each part, floor at 50:
 | Set | **Tactical**: carbon + (EMG+ or neural) + no condition + armored + bladed | +100 |
 | | **Deluxe**: gold + neural + no condition | +200 |
 
-The interface *marking* (full / symbol) doesn't affect value; it's only how the interface is shown.
+The interface *marking* (full / symbol) doesn't affect value; it's only how the interface is shown. Steel and carbon show
+either text or the symbol; gold shows only the symbol [confirmed by the player]. The code rolls FULL/SYMBOL 50/50 for every
+material and the gold text sprites exist, so the gold UI's "full" slots presumably point at the symbol objects in the prefab [assumed].
 
 ### Ribwich value [code: RibwichHelper.GetCorrectValue]
 
@@ -371,6 +373,48 @@ per pour, however little of it there is.
   quality modules** [confirmed: empty distillate with no modules]. Solvent-recovery module (275):
   quality +50, efficiency −25 (more power), and the distillate keeps **alcohol only**, so it returns
   half the evaporated alcohol, pure. More quality from universal modules raises it (cap 100 %).
+  The evaporator doesn't heat the container, so nothing degrades in it; boiling off on the plate cooks dream
+  extract (degrades from 60 °C), so dry caps in the evaporator and caffeine on the plate.
+
+### Chem machine modules [code: MachineBlender, MachineHeatingPlate, MachineChemFinisher, MachineEvaporator]
+
+- **Blender, heating plate, chem finisher** take only `chem_module` (MODULE_TYPE_CHEM) and only count them:
+  - Blender: content lost **35 / 20 / 10 / 5 / 0 %** with 0–4 modules. The loss is the same share of every
+    component (`BlendInto`), so it costs yield, never purity.
+  - Plate: 0 = fixed 99 °C, 1 = fixed 160 °C, 2+ = adjustable 26–160 °C; 3 / 4 heat ×4 / ×16 faster.
+  - Finisher: impurity added 12 / 6 / 3 / 1 / 0 %.
+- **Evaporator** takes universal + evaporator modules and uses their stats: performance = mL per night
+  (300 × (1 + perf %)), quality = % of the evaporated liquid kept as distillate (0 with no quality),
+  efficiency = power. Solvent recovery (+50 quality, −25 eff) keeps alcohol only.
+
+### What removes what (cooking clean) [code: Liquid, WaterHelper.HandleFilter, ChemicalHelper]
+
+- **Only water, alcohol and lipobond evaporate** (the only liquids with a boiling point). Heat and the
+  evaporator never remove a contaminant; drying concentrates them.
+- **Filters go by particle size** (removed if size ≥ filter size; 99.84 % of it, 2 durability per mL by default):
+  Kotton (150) takes size 200 = cap/coffee mush, plant matter, debris. Water filters (22) take those plus
+  physical (100), organic waste (40), mineral (30), microplastic (25). No filter takes heavy metal (12),
+  water/alcohol (10), any extract/caffeine/protein/fat/acid (5) or chemical (2); microbes are skipped.
+- **Microbes**: gone at once when alcohol is ≥ 40 % of the volume (`HandleMicrobeAlcohol`); also 100 °C,
+  −20 %/tick at 70 °C, or acid/base (1 part kills 100). Nothing left behind.
+- **Protein** (size 5): only acid/base turns it into debris (1:1), then filter. **Fat**: only lipobond (1:8).
+  Excess acid stays in the product (base cancels it 1:1); excess lipobond evaporates.
+- **Chemical contaminant and heavy metal can't be removed from a cook.** The purifier removes the biggest
+  particles first and those two last (`REMOVED_LAST`), so it takes the extract first. Keep them out:
+  - Acid, base, lipobond, reducing agent and fanta precursor bottles get **2–8 % dirt** (`SetImpurity`),
+    split by sequential rolls: chemical ~1/2, physical ~1/4, microbe ~1/8, heavy metal ~1/8 on average.
+    About 5/8 of it is permanent.
+  - Spirits poured from a kit (`PourSpirit`) are cut with **base-grade water**, whose dirt is 30 % chemical
+    and 15 % heavy metal. Alcohol distilled through solvent recovery is pure; the mini alcohol bottle
+    (175 mL alcohol + 75 mL plain water) has none. Alcohol isn't used up, so distil once and reuse it.
+- **Per cap (32.5 g)**: 27.3 mL mush, 4 water, 2 protein, 2 microbe, 2 physical, 0.5 mineral. At 5× alcohol,
+  ~13.7 mL extract. Clean route: blend into clean alcohol → microbes die → acid = protein → 40–49 °C →
+  water filter (or Kotton then a water filter) → evaporator → finisher. Left: the acid's chem + heavy metal,
+  ~1–5 % of the acid volume, i.e. ~99.3–99.8 % purity, so lab pure is possible with 4 finisher modules.
+  Skip the acid and the protein alone holds it at ~87 % (near-pharma with 1+ finisher module at best).
+- **Per coffee bean (50 g base)**: 16.2 mush, 2.75 caffeine, 5 fat, 5 protein, 5 physical, 2 water. Fat and
+  protein are each as big as a third of the caffeine, so lipobond (0.63 mL) and acid (5 mL) are what make
+  pharma possible; the filter alone leaves ~60 %.
 
 ### Chem finisher products [code: ChemFinisherRecipe, ChemicalProductHelper.GradeProduct]
 
@@ -1017,8 +1061,9 @@ Tools count only when **carried** in the afterhours bag (`IsAfterhourHaveOwnedIt
   sturgeon needs the Surgery Toolset (200, MEDICAL).
   **Water and waste kill** (`ApplyWaterChecks`, nightly): each fish needs its stage's water (tilapia 100 / 100 /
   100 / 350 / 750 / 1000 mL from roe to elder; eels 0 / 0 / 200 / 600 / 1200 / 2000; sturgeon 0 / 0 / 500 / 1500 /
-  3000 / 4000). Tank water < 50 % of the total need → **every fish's health is set to 0**; below 100 % they lose
-  that share of max health. Organic waste ≥ 8 % / wasteSensitivity kills, > 3 % / sensitivity damages (graft
+  3000 / 4000). The check is on the tank's **total liquid volume** (`GetWaterMl` → `WaterHelper.GetTotalVolume`,
+  i.e. water + waste + contaminants + minerals, not clean water alone). Volume < 50 % of the total need →
+  **every fish's health is set to 0**; below 100 % they lose that share of max health. Organic waste ≥ 8 % / wasteSensitivity kills, > 3 % / sensitivity damages (graft
   tilapia sensitivity 2 → 1.5 % / 4 %; gutter tilapia ignore waste).
   Filters (`TickTank` → `RunFilter`, powered nights only) run **in slot order**, each over the whole tank:
   `WaterHelper.HandleFilter` cuts each catchable contaminant to filterMinimumPurity × what it found, limited by
