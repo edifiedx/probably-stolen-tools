@@ -26,7 +26,7 @@ KEEP = [
     "mortgageWeeklyPayment", "mortgageWeekLeft", "IsPropertyPaid", "difficultyId", "startScenarioId",
     "soldStolenOrContrabandThisRun", "appraiserLevel", "appraisalBlacklist", "networkUpgrade",
     "startingPerks", "storeReputations", "storeRequests", "secData", "nextAugSpawnDay", "isAugEnded",
-    "isAugIntroduced", "augPresence",
+    "isAugIntroduced", "augPresence", "startingRent", "isVendingMachineUnlocked", "isVendingFountainUnlocked", "healthData",
 ]
 
 
@@ -154,6 +154,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         super().__init__(*a, directory=str(ROOT), **kw)
 
     def do_GET(self):
+        if self.path.split("?")[0] == "/":  # your page; index.html is the public one
+            self.path = "/hud.html"
         if self.path.split("?")[0] == "/api/save":
             try:
                 body = json.dumps(summary()).encode()
